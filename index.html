@@ -41,6 +41,28 @@
     <h3>C. Client-side validation while typing</h3>
     <input id="name-input" type="text" placeholder="Type at least 3 characters">
     <span id="name-hint"></span>
+
+    <h3>D. Type-ahead: fetch on every keystroke (no Enter)</h3>
+    <input id="search-input" type="text" placeholder="Type e.g. abc, do not press Enter">
+    <span id="search-result"></span>
+
+    <h3>E. Select option: fetch on change</h3>
+    <select id="color-select">
+      <option value="">Choose...</option>
+      <option value="red">red</option>
+      <option value="green">green</option>
+      <option value="blue">blue</option>
+    </select>
+    <span id="color-result"></span>
+
+    <h3>F. Click, then fetch after 400 ms (async JavaScript)</h3>
+    <button id="delayed-load" type="button">Load data later</button>
+    <span id="delayed-result"></span>
+
+    <h3>G. Scroll: fetch when scrolled down</h3>
+    <p>Scroll to the bottom of the page.</p>
+    <div style="height: 1500px; border-left: 3px solid #999; padding-left: 1rem;">Spacer</div>
+    <div id="scroll-result">Not triggered yet.</div>
   </section>
 
   <script>
@@ -66,6 +88,45 @@
     document.getElementById('name-input').addEventListener('input', function (e) {
       document.getElementById('name-hint').textContent =
         e.target.value.length >= 3 ? 'OK' : 'Too short';
+    });
+
+    function getJson(url, done) {
+      fetch(url + (url.indexOf('?') > -1 ? '&' : '?') + '_=' + Date.now())
+        .then(function (r) { return r.json(); })
+        .then(done);
+    }
+
+    // D: type-ahead, a fetch on every input event (no Enter involved)
+    document.getElementById('search-input').addEventListener('input', function (e) {
+      getJson('data.json?q=' + encodeURIComponent(e.target.value), function (d) {
+        document.getElementById('search-result').textContent = ' ' + d.items.length + ' results';
+      });
+    });
+
+    // E: change event on a select, then a fetch
+    document.getElementById('color-select').addEventListener('change', function (e) {
+      getJson('data.json?color=' + encodeURIComponent(e.target.value), function () {
+        document.getElementById('color-result').textContent = ' loaded ' + e.target.value;
+      });
+    });
+
+    // F: click, then a fetch after a timer
+    document.getElementById('delayed-load').addEventListener('click', function () {
+      setTimeout(function () {
+        getJson('data.json?delayed=1', function () {
+          document.getElementById('delayed-result').textContent = ' loaded';
+        });
+      }, 400);
+    });
+
+    // G: first scroll beyond 200 px triggers a fetch (fires once)
+    var scrollFired = false;
+    window.addEventListener('scroll', function () {
+      if (scrollFired || window.scrollY < 200) { return; }
+      scrollFired = true;
+      getJson('data.json?scroll=1', function () {
+        document.getElementById('scroll-result').textContent = 'Loaded after scroll.';
+      });
     });
 
     // Soft navigation (SPA-style route change with the History API)
