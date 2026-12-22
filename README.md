@@ -12,6 +12,8 @@ Static page for comparing what 2nd gen (RUM Classic) and 3rd gen (new RUM) captu
 
 Paste the RUM JavaScript snippet of your Dynatrace frontend into the `<head>` of `index.html` and `page2.html`, where the placeholder comment is.
 
+**This repository and the site are public.** Every branch of a public repository is public, and the snippet is visible in the served page source anyway. It is not a credential, but it exposes the identifier and beacon URL of your Dynatrace environment. Commit it only if you accept that, ideally with a non-production environment.
+
 ## Cases and steps for the monitor
 
 | Step | Element | What happens | Expected, 2nd gen | Expected, 3rd gen |
