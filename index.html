@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>RUM user action demo</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- PASTE THE DYNATRACE RUM JAVASCRIPT SNIPPET HERE (as the first script in <head>) -->
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; }
+    nav a, button { margin-right: .5rem; }
+    button { padding: .5rem 1rem; cursor: pointer; }
+    .panel { margin-top: 1rem; padding: 1rem; border: 1px solid #999; border-radius: 6px; }
+    .hidden { display: none; }
+    section { margin-top: 2rem; }
+    code { background: #eee; padding: 0 .25rem; }
+  </style>
+</head>
+<body>
+  <h1>RUM user action demo</h1>
+  <nav>
+    <a id="nav-home" href="./" data-route="home">Home (soft)</a>
+    <a id="nav-about" href="about" data-route="about">About (soft)</a>
+    <a id="nav-page2" href="page2.html">Page 2 (hard)</a>
+  </nav>
+
+  <div id="view"></div>
+
+  <section id="cases">
+    <h2>Cases</h2>
+
+    <h3>A. DOM only, no network</h3>
+    <button id="toggle-details" type="button">Toggle details</button>
+    <div id="details" class="panel hidden">
+      Content that is already in the page. Showing it only mutates the DOM. No request is sent.
+    </div>
+
+    <h3>B. DOM change + XHR</h3>
+    <button id="load-data" type="button">Load data</button>
+    <div id="data-panel" class="panel hidden"></div>
+
+    <h3>C. Client-side validation while typing</h3>
+    <input id="name-input" type="text" placeholder="Type at least 3 characters">
+    <span id="name-hint"></span>
+  </section>
+
+  <script>
+    // A: pure DOM mutation, no request
+    document.getElementById('toggle-details').addEventListener('click', function () {
+      document.getElementById('details').classList.toggle('hidden');
+    });
+
+    // B: XHR + DOM mutation (works in classic RUM too, used as the control case)
+    document.getElementById('load-data').addEventListener('click', function () {
+      var xhr = new XMLHttpRequest();
+      xhr.open('GET', 'data.json?_=' + Date.now());
+      xhr.onload = function () {
+        var panel = document.getElementById('data-panel');
+        var items = JSON.parse(xhr.responseText).items;
+        panel.textContent = 'Loaded: ' + items.join(', ');
+        panel.classList.remove('hidden');
+      };
+      xhr.send();
+    });
+
+    // C: client-side only validation hint
+    document.getElementById('name-input').addEventListener('input', function (e) {
+      document.getElementById('name-hint').textContent =
+        e.target.value.length >= 3 ? 'OK' : 'Too short';
+    });
+
+    // Soft navigation (SPA-style route change with the History API)
+    var views = {
+      home: '<p>Home view. It was rendered by JavaScript.</p>',
+      about: '<p>About view. The document was not reloaded.</p>'
+    };
+    function render(route) {
+      document.getElementById('view').innerHTML = views[route] || views.home;
+    }
+    document.querySelectorAll('a[data-route]').forEach(function (a) {
+      a.addEventListener('click', function (e) {
+        e.preventDefault();
+        history.pushState({}, '', a.getAttribute('href'));
+        render(a.dataset.route);
+      });
+    });
+    window.addEventListener('popstate', function () {
+      render(location.pathname.indexOf('about') > -1 ? 'about' : 'home');
+    });
+    render(location.pathname.indexOf('about') > -1 ? 'about' : 'home');
+  </script>
+</body>
+</html>
